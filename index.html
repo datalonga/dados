@@ -4,626 +4,573 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Consulta de Dados</title>
+  <script>
+    // Aplica o tema salvo antes da pintura da página (evita "flash" de tema errado)
+    (function () {
+      try {
+        var temaSalvo = localStorage.getItem("consulta-dados-tema");
+        var tema = temaSalvo || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", tema);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
   <style>
-    /* ==========================================================================
-       1. CORES E TEMAS (LIGHT MODE E DARK MODE)
-       Edite as cores abaixo se quiser personalizar o visual da página.
-       ========================================================================== */
     :root {
-      --bg-body: #f4f6f9;          /* Fundo geral da página (Claro) */
-      --bg-card: #ffffff;          /* Fundo dos cartões, cabeçalho e tabela (Claro) */
-      --text-primary: #1f2937;     /* Cor do texto principal (Claro) */
-      --text-secondary: #6b7280;   /* Cor dos textos secundários e dicas (Claro) */
-      --border-color: #e5e7eb;     /* Cor das bordas e divisórias (Claro) */
-      --primary-color: #2563eb;    /* Cor principal dos botões (Azul) */
-      --primary-hover: #1d4ed8;    /* Cor do botão ao passar o mouse */
-      --table-header-bg: #f9fafb;  /* Fundo do cabeçalho da tabela (Claro) */
-      --table-row-hover: #f3f4f6;  /* Fundo da linha ao passar o mouse (Claro) */
-      --error-color: #dc2626;      /* Cor da mensagem de erro de senha */
-      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --bg: #f4f6f8; --surface: #ffffff; --text: #333333; --text-muted: #5f6368;
+      --border: #e0e0e0; --input-border: #cccccc; --primary: #1a73e8; --primary-hover: #1557b0;
+      --tab-bg: #e0e0e0; --tab-bg-hover: #d0d0d0; --row-even: #f8f9fa; --row-hover: #e8f0fe;
+      --cell-selected: #d2e3fc; --cell-pressing: #c2d9fb; --error: #d93025;
+      --toast-bg: #323232; --toast-text: #ffffff; --shadow: rgba(0,0,0,0.15);
+      --overlay: rgba(0,0,0,0.75); color-scheme: light;
     }
-
-    /* Variáveis aplicadas quando o modo escuro (Dark Mode) estiver ativo */
     [data-theme="dark"] {
-      --bg-body: #111827;          /* Fundo geral da página (Escuro) */
-      --bg-card: #1f2937;          /* Fundo dos cartões e tabela (Escuro) */
-      --text-primary: #f9fafb;     /* Cor do texto principal (Escuro) */
-      --text-secondary: #9ca3af;   /* Cor dos textos secundários (Escuro) */
-      --border-color: #374151;     /* Cor das bordas (Escuro) */
-      --primary-color: #3b82f6;    /* Cor principal dos botões (Escuro) */
-      --primary-hover: #60a5fa;    /* Cor do botão ao passar o mouse (Escuro) */
-      --table-header-bg: #111827;  /* Fundo do cabeçalho da tabela (Escuro) */
-      --table-row-hover: #374151;  /* Fundo da linha ao passar o mouse (Escuro) */
-      --error-color: #f87171;      /* Cor da mensagem de erro (Escuro) */
-      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+      --bg: #121417; --surface: #1e2126; --text: #e8eaed; --text-muted: #9aa0a6;
+      --border: #3c4043; --input-border: #5f6368; --primary: #1a73e8; --primary-hover: #2b7de9;
+      --tab-bg: #2b2f36; --tab-bg-hover: #3a3f47; --row-even: #23262c; --row-hover: #26354d;
+      --cell-selected: #2b4a73; --cell-pressing: #35598a; --error: #f28b82;
+      --toast-bg: #e8eaed; --toast-text: #202124; --shadow: rgba(0,0,0,0.5);
+      --overlay: rgba(0,0,0,0.85); color-scheme: dark;
     }
-
-    /* ==========================================================================
-       2. ESTILOS GERAIS E RESET
-       ========================================================================== */
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-
+    * { box-sizing: border-box; }
     body {
-      background-color: var(--bg-body);
-      color: var(--text-primary);
-      transition: background-color 0.2s, color 0.2s;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      font-family: Arial, sans-serif; margin: 20px;
+      background: var(--bg); color: var(--text);
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
 
-    /* ==========================================================================
-       3. CABEÇALHO SUPERIOR (TÍTULO E BOTÃO DE TEMA)
-       ========================================================================== */
-    header {
-      background-color: var(--bg-card);
-      border-bottom: 1px solid var(--border-color);
-      padding: 1rem 1.5rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: var(--shadow);
-      position: sticky;
-      top: 0;
-      z-index: 10;
+    /* Botão Light / Dark Mode */
+    #btn-tema {
+      position: fixed; top: 14px; right: 14px; z-index: 10001;
+      width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--border); border-radius: 50%;
+      background: var(--surface); color: var(--text); cursor: pointer;
+      box-shadow: 0 2px 8px var(--shadow);
+      transition: background-color 0.25s ease, color 0.25s ease, transform 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
     }
+    #btn-tema:hover { transform: scale(1.06); }
+    #btn-tema:active { transform: scale(0.96); }
+    #btn-tema svg { width: 22px; height: 22px; display: none; }
+    [data-theme="light"] #btn-tema .icone-lua { display: block; }
+    [data-theme="dark"] #btn-tema .icone-sol { display: block; }
 
-    header h1 {
-      font-size: 1.25rem;
-      font-weight: 600;
+    /* Modal de Senha */
+    #modal-senha {
+      position: fixed; inset: 0; background: var(--overlay);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 9999; padding: 16px;
     }
-
-    .theme-btn {
-      background: transparent;
-      border: 1px solid var(--border-color);
-      color: var(--text-primary);
-      padding: 0.5rem;
-      border-radius: 0.5rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background-color 0.2s;
+    .modal-box {
+      background: var(--surface); color: var(--text); padding: 30px;
+      border-radius: 10px; box-shadow: 0 4px 15px var(--shadow);
+      text-align: center; width: 100%; max-width: 340px;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
+    .modal-box h2 { margin-top: 0; color: var(--text); font-size: 20px; }
 
-    .theme-btn:hover {
-      background-color: var(--table-row-hover);
+    /* Campo de senha com mostrar/ocultar */
+    .campo-senha-wrapper { position: relative; margin: 15px 0; }
+    .modal-box input {
+      width: 100%; padding: 12px 48px 12px 12px;
+      border: 1px solid var(--input-border); border-radius: 6px;
+      font-size: 16px; text-align: center;
+      background: var(--surface); color: var(--text); outline: none;
+      transition: border-color 0.2s ease, background-color 0.25s ease, color 0.25s ease;
     }
-
-    /* ==========================================================================
-       4. ÁREA PRINCIPAL E TABELA RESPONSIVA
-       ========================================================================== */
-    main {
-      flex: 1;
-      padding: 1.5rem;
-      max-width: 1200px;
-      width: 100%;
-      margin: 0 auto;
+    .modal-box input:focus { border-color: var(--primary); }
+    #btn-mostrar-senha {
+      position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+      width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;
+      border: none; border-radius: 50%; background: transparent;
+      color: var(--text-muted); cursor: pointer; padding: 0;
+      -webkit-tap-highlight-color: transparent;
     }
+    #btn-mostrar-senha:hover { color: var(--text); }
+    #btn-mostrar-senha svg { width: 22px; height: 22px; }
+    #btn-mostrar-senha .icone-olho-fechado { display: none; }
+    #btn-mostrar-senha.senha-visivel .icone-olho-aberto { display: none; }
+    #btn-mostrar-senha.senha-visivel .icone-olho-fechado { display: block; }
 
-    .hint-mobile {
-      font-size: 0.85rem;
-      color: var(--text-secondary);
-      margin-bottom: 0.75rem;
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
+    .modal-box > button {
+      width: 100%; padding: 12px; background: var(--primary); color: white;
+      border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer;
     }
+    .modal-box > button:hover { background: var(--primary-hover); }
+    #erro-senha { color: var(--error); font-size: 14px; margin-top: 10px; display: none; }
 
-    /* Permite rolar a tabela horizontalmente em telas pequenas (mobile) */
-    .table-wrapper {
-      background-color: var(--bg-card);
-      border-radius: 0.75rem;
-      border: 1px solid var(--border-color);
-      box-shadow: var(--shadow);
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
+    #conteudo-protegido { display: none; padding-top: 44px; }
+
+    .menu-abas {
+      display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap;
+      scroll-behavior: smooth; -webkit-overflow-scrolling: touch; scrollbar-width: none;
     }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
-      min-width: 600px; /* Garante que as colunas não fiquem espremidas no celular */
+    .menu-abas::-webkit-scrollbar { display: none; }
+    .btn-aba {
+      padding: 10px 18px; border: none; border-radius: 6px;
+      background: var(--tab-bg); color: var(--text); font-weight: bold; cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      white-space: nowrap; -webkit-tap-highlight-color: transparent;
     }
+    .btn-aba:hover { background: var(--tab-bg-hover); }
+    .btn-aba.ativa { background: var(--primary); color: white; }
+    .btn-aba.ativa:hover { background: var(--primary-hover); }
 
+    /* Tabela com rolagem horizontal suave */
+    .container {
+      overflow-x: auto; overflow-y: auto; max-height: calc(100dvh - 150px);
+      scroll-behavior: smooth; -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain; background: var(--surface);
+      border-radius: 8px; box-shadow: 0 2px 6px var(--shadow);
+      transition: background-color 0.25s ease;
+    }
+    table { width: 100%; border-collapse: collapse; }
     th, td {
-      padding: 0.875rem 1rem;
-      border-bottom: 1px solid var(--border-color);
+      border: 1px solid var(--border); padding: 12px 15px; text-align: left;
+      cursor: pointer; overflow-wrap: break-word; transition: background-color 0.15s ease;
     }
-
     th {
-      background-color: var(--table-header-bg);
-      font-weight: 600;
-      font-size: 0.875rem;
-      color: var(--text-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+      background-color: var(--primary); color: white;
+      position: sticky; top: 0; z-index: 1; cursor: default;
+    }
+    tr:nth-child(even) { background-color: var(--row-even); }
+    tr:hover { background-color: var(--row-hover); }
+    td.selecionada {
+      outline: 2px solid var(--primary); outline-offset: -2px;
+      background-color: var(--cell-selected) !important;
+    }
+    td.pressionando {
+      background-color: var(--cell-pressing) !important;
+      outline: 2px solid var(--primary); outline-offset: -2px;
     }
 
-    td {
-      font-size: 0.95rem;
-      user-select: none; /* Impede a seleção de texto nativa ao segurar o dedo */
-      -webkit-user-select: none;
-      cursor: pointer;
-      transition: background-color 0.15s;
+    /* Menu flutuante de copiar (press & hold) */
+    #menu-copia {
+      position: fixed; z-index: 10002; transform: translate(-50%, -100%);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    #menu-copia.visivel { opacity: 1; pointer-events: auto; }
+    #menu-copia.abaixo { transform: translate(-50%, 0); }
+    #btn-copiar-celula {
+      display: flex; align-items: center; gap: 8px; padding: 11px 20px;
+      border: none; border-radius: 999px; background: var(--primary); color: #fff;
+      font-size: 15px; font-weight: bold; font-family: Arial, sans-serif;
+      cursor: pointer; box-shadow: 0 4px 16px var(--shadow);
+      -webkit-tap-highlight-color: transparent; white-space: nowrap;
+    }
+    #btn-copiar-celula:hover { background: var(--primary-hover); }
+    #btn-copiar-celula:active { transform: scale(0.96); }
+    #btn-copiar-celula svg { width: 17px; height: 17px; flex: 0 0 auto; }
+
+    #aviso-copia {
+      position: fixed; bottom: 20px; right: 20px; z-index: 10003;
+      background: var(--toast-bg); color: var(--toast-text);
+      padding: 10px 18px; border-radius: 6px; font-size: 14px;
+      opacity: 0; transition: opacity 0.3s; pointer-events: none;
+      max-width: calc(100vw - 40px);
+    }
+    .erro { color: var(--error); font-weight: bold; padding: 20px; }
+
+    /* Responsividade: telas menores */
+    @media (max-width: 768px) {
+      body { margin: 12px; }
+      #btn-tema { top: 10px; right: 10px; width: 42px; height: 42px; }
+      #conteudo-protegido { padding-top: 40px; }
+      .menu-abas { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
+      .btn-aba { flex: 0 0 auto; padding: 10px 14px; font-size: 14px; }
+      .container { max-height: calc(100dvh - 135px); border-radius: 6px; }
+      table { min-width: 640px; }
+      th, td { padding: 10px 12px; font-size: 14px; }
+      #modal-senha { padding: 12px; }
+      .modal-box { max-width: 100%; padding: 24px 18px; }
+      #aviso-copia { left: 50%; right: auto; transform: translateX(-50%); text-align: center; }
     }
 
-    tr:hover td {
-      background-color: var(--table-row-hover);
-    }
-
-    /* Destaque visual enquanto o usuário segura a célula */
-    td.holding {
-      background-color: rgba(37, 99, 235, 0.15) !important;
-    }
-
-    /* ==========================================================================
-       5. MODAL DE ACESSO RESTRITO (TELA DE SENHA)
-       ========================================================================== */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background-color: rgba(0, 0, 0, 0.65);
-      backdrop-filter: blur(4px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
-      z-index: 50;
-    }
-
-    .modal-card {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 0.75rem;
-      padding: 1.75rem;
-      width: 100%;
-      max-width: 400px;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
-    }
-
-    .modal-card h2 {
-      font-size: 1.25rem;
-      margin-bottom: 1.25rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .input-group {
-      position: relative;
-      margin-bottom: 1rem;
-    }
-
-    .input-group input {
-      width: 100%;
-      padding: 0.75rem 2.75rem 0.75rem 0.875rem;
-      border: 1px solid var(--border-color);
-      border-radius: 0.5rem;
-      background-color: var(--bg-body);
-      color: var(--text-primary);
-      font-size: 1rem;
-      outline: none;
-    }
-
-    .input-group input:focus {
-      border-color: var(--primary-color);
-    }
-
-    /* Botão do ícone de olho para exibir/ocultar senha */
-    .toggle-password {
-      position: absolute;
-      right: 0.75rem;
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
-      border: none;
-      color: var(--text-secondary);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      padding: 0.25rem;
-    }
-
-    .btn-primary {
-      width: 100%;
-      padding: 0.75rem;
-      background-color: var(--primary-color);
-      color: #ffffff;
-      border: none;
-      border-radius: 0.5rem;
-      font-size: 1rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background-color 0.2s;
-    }
-
-    .btn-primary:hover {
-      background-color: var(--primary-hover);
-    }
-
-    .error-msg {
-      color: var(--error-color);
-      font-size: 0.875rem;
-      margin-top: 0.75rem;
-      display: none;
-      text-align: center;
-    }
-
-    /* ==========================================================================
-       6. BOTÃO FLUTUANTE DE COPIAR E NOTIFICAÇÃO (TOAST)
-       ========================================================================== */
-    .floating-copy-btn {
-      position: fixed;
-      display: none;
-      align-items: center;
-      gap: 0.4rem;
-      background-color: var(--text-primary);
-      color: var(--bg-card);
-      border: none;
-      padding: 0.5rem 0.9rem;
-      border-radius: 2rem;
-      font-size: 0.875rem;
-      font-weight: 500;
-      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
-      cursor: pointer;
-      z-index: 40;
-      transform: translate(-50%, -120%);
-      animation: popIn 0.15s ease-out;
-    }
-
-    @keyframes popIn {
-      from { transform: translate(-50%, -100%) scale(0.9); opacity: 0; }
-      to { transform: translate(-50%, -120%) scale(1); opacity: 1; }
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 1.5rem;
-      left: 50%;
-      transform: translateX(-50%);
-      background-color: #10b981;
-      color: #ffffff;
-      padding: 0.6rem 1.25rem;
-      border-radius: 2rem;
-      font-size: 0.9rem;
-      font-weight: 500;
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      box-shadow: var(--shadow);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s;
-      z-index: 60;
-    }
-
-    .toast.show {
-      opacity: 1;
-    }
-
-    .loading {
-      text-align: center;
-      padding: 2rem;
-      color: var(--text-secondary);
-    }
-
-    /* Ajustes específicos para telas de celular */
-    @media (max-width: 640px) {
-      header { padding: 0.875rem 1rem; }
-      main { padding: 1rem; }
-      th, td { padding: 0.75rem; font-size: 0.875rem; }
+    /* Evita seleção nativa / menu do sistema ao segurar no celular */
+    @media (pointer: coarse) {
+      td {
+        -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
     }
   </style>
 </head>
 <body>
 
-  <!-- ========================================================================
-       CABEÇALHO DA PÁGINA
-       ======================================================================== -->
-  <header>
-    <h1>Consulta de Dados</h1>
-    <!-- Botão para alternar entre Light Mode e Dark Mode -->
-    <button id="themeToggle" class="theme-btn" aria-label="Alternar tema" title="Alternar tema">
-      <!-- Ícone SVG da Lua (aparece no modo claro) -->
-      <svg id="iconMoon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-      </svg>
-      <!-- Ícone SVG do Sol (aparece no modo escuro) -->
-      <svg id="iconSun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-        <circle cx="12" cy="12" r="5"></circle>
-        <line x1="12" y1="1" x2="12" y2="3"></line>
-        <line x1="12" y1="21" x2="12" y2="23"></line>
-        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-        <line x1="1" y1="12" x2="3" y2="12"></line>
-        <line x1="21" y1="12" x2="23" y2="12"></line>
-        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-      </svg>
-    </button>
-  </header>
-
-  <!-- ========================================================================
-       CONTEÚDO PRINCIPAL (TABELA DE DADOS)
-       ======================================================================== -->
-  <main>
-    <p class="hint-mobile">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-      </svg>
-      Dica: Clique e segure em uma célula para copiar o conteúdo.
-    </p>
-
-    <div class="table-wrapper">
-      <!-- Mensagem exibida enquanto os dados carregam -->
-      <div id="loadingState" class="loading">Carregando dados...</div>
-
-      <!-- Tabela de dados (edite os nomes das colunas no <thead> se precisar) -->
-      <table id="dataTable" style="display: none;">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Nome</th>
-            <th>Documento</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <!-- As linhas da tabela são preenchidas automaticamente pelo JavaScript -->
-        <tbody id="tableBody"></tbody>
-      </table>
-    </div>
-  </main>
-
-  <!-- ========================================================================
-       MODAL DE ACESSO RESTRITO (SENHA)
-       ======================================================================== -->
-  <div id="authModal" class="modal-overlay">
-    <div class="modal-card">
-      <h2>
-        <!-- Ícone SVG de Cadeado -->
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-        </svg>
-        Acesso Restrito
-      </h2>
-      <form id="loginForm">
-        <div class="input-group">
-          <input type="password" id="passwordInput" placeholder="Digite a senha" required autocomplete="current-password">
-          <!-- Botão para exibir ou ocultar a senha -->
-          <button type="button" id="togglePasswordBtn" class="toggle-password" aria-label="Mostrar ou ocultar senha">
-            <!-- Ícone SVG Olho Aberto -->
-            <svg id="eyeOpen" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-              <circle cx="12" cy="12" r="3"></circle>
-            </svg>
-            <!-- Ícone SVG Olho Fechado -->
-            <svg id="eyeClosed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
-              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-              <line x1="1" y1="1" x2="23" y2="23"></line>
-            </svg>
-          </button>
-        </div>
-        <button type="submit" class="btn-primary">Entrar</button>
-        <p id="errorMsg" class="error-msg">Senha incorreta!</p>
-      </form>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       BOTÃO FLUTUANTE DE COPIAR E AVISO "COPIADO!"
-       ======================================================================== -->
-  <button id="floatingCopyBtn" class="floating-copy-btn" type="button">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+  <!-- Botão Light / Dark Mode -->
+  <button id="btn-tema" type="button" aria-label="Alternar tema claro/escuro" title="Alternar tema">
+    <svg class="icone-lua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
     </svg>
-    Copiar
+    <svg class="icone-sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+    </svg>
   </button>
 
-  <div id="toast" class="toast">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="20 6 9 17 4 12"></polyline>
-    </svg>
-    Copiado!
+  <!-- Modal de Bloqueio -->
+  <div id="modal-senha">
+    <div class="modal-box">
+      <h2>Acesso Restrito</h2>
+      <div class="campo-senha-wrapper">
+        <input type="password" id="campo-senha" placeholder="Digite a senha" autofocus autocomplete="current-password">
+        <button id="btn-mostrar-senha" type="button" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar/ocultar senha">
+          <svg class="icone-olho-aberto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          <svg class="icone-olho-fechado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+            <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+            <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s4 8 11 8a9.74 9.74 0 0 0 5.39-1.61"></path>
+            <line x1="2" y1="2" x2="22" y2="22"></line>
+          </svg>
+        </button>
+      </div>
+      <button onclick="verificarSenha()">Entrar</button>
+      <div id="erro-senha">Senha incorreta!</div>
+    </div>
   </div>
 
-  <!-- ========================================================================
-       CÓDIGO JAVASCRIPT (CONFIGURAÇÕES E INTERATIVIDADE)
-       ======================================================================== -->
+  <!-- Área da Planilha (só aparece após liberar) -->
+  <div id="conteudo-protegido">
+    <div class="menu-abas" id="menu-abas"></div>
+    <div class="container" id="container-tabela">
+      <table id="tabela-dados">
+        <thead></thead>
+        <tbody><tr><td>Carregando dados...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Menu flutuante de copiar (press & hold) -->
+  <div id="menu-copia" role="menu">
+    <button id="btn-copiar-celula" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+      </svg>
+      Copiar
+    </button>
+  </div>
+
+  <div id="aviso-copia">Copiado!</div>
+
   <script>
-    // ========================================================================
-    // [CONFIGURAÇÃO PRINCIPAL - EDITE AQUI]
-    // ========================================================================
-    const SENHA_DE_ACESSO = '1234'; // <--- ALTERE A SENHA ENTRE AS ASPAS AQUI
-    const TEMPO_SEGURAR_MS = 500;   // Tempo em milissegundos para segurar a célula (500 = meio segundo)
+    // ==========================================
+    // ALTERE SUA SENHA AQUI:
+    const SENHA_CORRETA = "1aps9silva";
 
+    // CONFIGURE SUAS ABAS AQUI:
+    const abas = [
+      { nome: "SENHAS ANTIGAS", url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQdNVgMnQHChJO5zSxM3sfQLBLkJwwMNGyVTXfeAbK7zNIXHdbK35qKSOkYfm4hRSMKY3yFycVcYpDI/pub?gid=0&single=true&output=csv" },
+      { nome: "SENHAS NOVAS", url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQdNVgMnQHChJO5zSxM3sfQLBLkJwwMNGyVTXfeAbK7zNIXHdbK35qKSOkYfm4hRSMKY3yFycVcYpDI/pub?gid=838040428&single=true&output=csv" },
+      { nome: "NOVOS USUARIOS", url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQdNVgMnQHChJO5zSxM3sfQLBLkJwwMNGyVTXfeAbK7zNIXHdbK35qKSOkYfm4hRSMKY3yFycVcYpDI/pub?gid=1694259167&single=true&output=csv" },
+      { nome: "SENHAS 2024", url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQdNVgMnQHChJO5zSxM3sfQLBLkJwwMNGyVTXfeAbK7zNIXHdbK35qKSOkYfm4hRSMKY3yFycVcYpDI/pub?gid=806527688&single=true&output=csv" },
+      { nome: "SERVIÇOS DIVERSOS", url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQdNVgMnQHChJO5zSxM3sfQLBLkJwwMNGyVTXfeAbK7zNIXHdbK35qKSOkYfm4hRSMKY3yFycVcYpDI/pub?gid=1101349134&single=true&output=csv" }
+    ];
+    // ==========================================
 
-    // ========================================================================
-    // 1. CONTROLE DE TEMA (LIGHT MODE E DARK MODE)
-    // ========================================================================
-    const themeToggle = document.getElementById('themeToggle');
-    const iconMoon = document.getElementById('iconMoon');
-    const iconSun = document.getElementById('iconSun');
+    let celulaSelecionada = null;
 
-    function setTheme(theme) {
-      document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('theme', theme); // Salva a escolha do usuário no navegador
-      if (theme === 'dark') {
-        iconMoon.style.display = 'none';
-        iconSun.style.display = 'block';
+    /* ---------- Light / Dark Mode ---------- */
+    document.getElementById("btn-tema").addEventListener("click", function () {
+      const atual = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      const novo = atual === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", novo);
+      try { localStorage.setItem("consulta-dados-tema", novo); } catch (e) {}
+    });
+
+    /* ---------- Mostrar / Ocultar senha ---------- */
+    document.getElementById("btn-mostrar-senha").addEventListener("click", function () {
+      const campo = document.getElementById("campo-senha");
+      const mostrar = campo.type === "password";
+      campo.type = mostrar ? "text" : "password";
+      this.classList.toggle("senha-visivel", mostrar);
+      this.setAttribute("aria-pressed", String(mostrar));
+      this.setAttribute("aria-label", mostrar ? "Ocultar senha" : "Mostrar senha");
+      campo.focus();
+    });
+
+    // Permite confirmar a senha apertando "Enter"
+    document.getElementById("campo-senha").addEventListener("keypress", function(e) {
+      if (e.key === "Enter") verificarSenha();
+    });
+
+    function verificarSenha() {
+      const digitada = document.getElementById("campo-senha").value;
+      if (digitada === SENHA_CORRETA) {
+        sessionStorage.setItem("acesso_liberado", "true");
+        liberarAcesso();
       } else {
-        iconMoon.style.display = 'block';
-        iconSun.style.display = 'none';
+        const erro = document.getElementById("erro-senha");
+        erro.style.display = "block";
+        document.getElementById("campo-senha").value = "";
+        document.getElementById("campo-senha").focus();
       }
     }
 
-    // Verifica se o usuário já escolheu um tema antes ou usa o padrão do dispositivo
-    const savedTheme = localStorage.getItem('theme') ||
-      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    setTheme(savedTheme);
-
-    themeToggle.addEventListener('click', () => {
-      const current = document.documentElement.getAttribute('data-theme');
-      setTheme(current === 'dark' ? 'light' : 'dark');
-    });
-
-
-    // ========================================================================
-    // 2. EXIBIR OU OCULTAR A SENHA NO MODAL
-    // ========================================================================
-    const passwordInput = document.getElementById('passwordInput');
-    const togglePasswordBtn = document.getElementById('togglePasswordBtn');
-    const eyeOpen = document.getElementById('eyeOpen');
-    const eyeClosed = document.getElementById('eyeClosed');
-
-    togglePasswordBtn.addEventListener('click', () => {
-      const isPassword = passwordInput.type === 'password';
-      passwordInput.type = isPassword ? 'text' : 'password';
-      eyeOpen.style.display = isPassword ? 'none' : 'block';
-      eyeClosed.style.display = isPassword ? 'block' : 'none';
-    });
-
-
-    // ========================================================================
-    // 3. VERIFICAÇÃO DE SENHA E CARREGAMENTO DOS DADOS
-    // ========================================================================
-    const authModal = document.getElementById('authModal');
-    const loginForm = document.getElementById('loginForm');
-    const errorMsg = document.getElementById('errorMsg');
-    const loadingState = document.getElementById('loadingState');
-    const dataTable = document.getElementById('dataTable');
-    const tableBody = document.getElementById('tableBody');
-
-    loginForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      // Compara o que foi digitado com a variável SENHA_DE_ACESSO lá no topo
-      if (passwordInput.value === SENHA_DE_ACESSO) {
-        errorMsg.style.display = 'none';
-        authModal.style.display = 'none'; // Fecha o modal
-        carregarDados();                  // Carrega a tabela
-      } else {
-        errorMsg.style.display = 'block'; // Mostra "Senha incorreta!"
-      }
-    });
-
-    function carregarDados() {
-      // Substitua este bloco pelo seu fetch() ou lista real de dados
-      setTimeout(() => {
-        const dadosExemplo = [
-          { id: '001', nome: 'João Silva', doc: '123.456.789-00', status: 'Ativo' },
-          { id: '002', nome: 'Maria Oliveira', doc: '987.654.321-11', status: 'Pendente' },
-          { id: '003', nome: 'Carlos Souza', doc: '456.789.123-22', status: 'Ativo' }
-        ];
-
-        // Monta as linhas da tabela na tela
-        tableBody.innerHTML = dadosExemplo.map(item => `
-          <tr>
-            <td>${item.id}</td>
-            <td>${item.nome}</td>
-            <td>${item.doc}</td>
-            <td>${item.status}</td>
-          </tr>
-        `).join('');
-
-        loadingState.style.display = 'none'; // Esconde "Carregando dados..."
-        dataTable.style.display = 'table';   // Exibe a tabela
-      }, 600);
+    function liberarAcesso() {
+      document.getElementById("modal-senha").style.display = "none";
+      document.getElementById("conteudo-protegido").style.display = "block";
+      iniciarSistema();
     }
 
-
-    // ========================================================================
-    // 4. CLICAR E SEGURAR NA CÉLULA PARA COPIAR (MOBILE E DESKTOP)
-    // ========================================================================
-    const floatingCopyBtn = document.getElementById('floatingCopyBtn');
-    const toast = document.getElementById('toast');
-    let pressTimer = null;
-    let textToCopy = '';
-    let activeCell = null;
-
-    // Inicia a contagem quando o usuário toca ou clica na célula
-    function startPress(e) {
-      const cell = e.target.closest('td');
-      if (!cell) return;
-
-      activeCell = cell;
-      cell.classList.add('holding');
-
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-
-      pressTimer = setTimeout(() => {
-        textToCopy = cell.innerText.trim();
-
-        // Calcula a posição para o botão "Copiar" não sair da tela
-        const safeX = Math.min(Math.max(clientX, 60), window.innerWidth - 60);
-        const safeY = Math.max(clientY, 60);
-
-        floatingCopyBtn.style.left = `${safeX}px`;
-        floatingCopyBtn.style.top = `${safeY}px`;
-        floatingCopyBtn.style.display = 'flex';
-
-        // Vibra levemente no celular para confirmar que o botão apareceu
-        if (navigator.vibrate) navigator.vibrate(40);
-      }, TEMPO_SEGURAR_MS);
+    if (sessionStorage.getItem("acesso_liberado") === "true") {
+      liberarAcesso();
     }
 
-    // Cancela a contagem se o usuário soltar antes do tempo ou arrastar a tela
-    function cancelPress() {
-      clearTimeout(pressTimer);
-      if (activeCell) {
-        activeCell.classList.remove('holding');
-      }
+    function mostrarAviso(texto) {
+      const aviso = document.getElementById("aviso-copia");
+      aviso.textContent = texto;
+      aviso.style.opacity = "1";
+      setTimeout(() => { aviso.style.opacity = "0"; }, 1800);
     }
 
-    // Eventos para Mouse (Desktop) e Toque (Mobile)
-    tableBody.addEventListener('mousedown', startPress);
-    tableBody.addEventListener('touchstart', startPress, { passive: true });
-
-    tableBody.addEventListener('mouseup', cancelPress);
-    tableBody.addEventListener('mouseleave', cancelPress);
-    tableBody.addEventListener('touchend', cancelPress);
-    tableBody.addEventListener('touchmove', cancelPress);
-
-    // Copia o texto para a área de transferência ao clicar no botão "Copiar"
-    floatingCopyBtn.addEventListener('click', async () => {
-      if (!textToCopy) return;
+    /* ---------- Copiar (com fallback) ---------- */
+    async function copiarTexto(texto) {
       try {
-        await navigator.clipboard.writeText(textToCopy);
-        mostrarToast();
-      } catch (err) {
-        // Método alternativo caso o navegador bloqueie a API moderna
-        const textarea = document.createElement('textarea');
-        textarea.value = textToCopy;
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-        mostrarToast();
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(texto);
+          return true;
+        }
+        throw new Error("Clipboard API indisponível");
+      } catch (e) {
+        const area = document.createElement("textarea");
+        area.value = texto;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        area.setSelectionRange(0, texto.length);
+        let ok = false;
+        try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+        document.body.removeChild(area);
+        return ok;
       }
-      floatingCopyBtn.style.display = 'none';
+    }
+
+    async function copiarCelulaSelecionada() {
+      if (!celulaSelecionada) return;
+      const ok = await copiarTexto(celulaSelecionada.textContent);
+      mostrarAviso(ok ? "Valor copiado para a área de transferência!" : "Não foi possível copiar.");
+    }
+
+    document.addEventListener("keydown", function(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
+        const selecaoManual = window.getSelection().toString();
+        if (!selecaoManual && celulaSelecionada) {
+          e.preventDefault();
+          copiarCelulaSelecionada();
+        }
+      }
+      if (e.key === "Escape") esconderMenuCopia();
     });
 
-    // Fecha o botão flutuante se clicar em qualquer outro lugar da tela
-    document.addEventListener('click', (e) => {
-      if (e.target !== floatingCopyBtn && !floatingCopyBtn.contains(e.target)) {
-        floatingCopyBtn.style.display = 'none';
+    /* ---------- Press & Hold (500ms) nas células ---------- */
+    const TEMPO_PRESS_HOLD = 500;
+    const menuCopia = document.getElementById("menu-copia");
+    const containerTabela = document.getElementById("container-tabela");
+    let timerPressHold = null;
+    let celulaPressionada = null;
+    let inicioX = 0, inicioY = 0;
+    let ultimoTipoPonteiro = "";
+    let pressHoldDisparadoEm = 0;
+
+    function selecionarCelula(cell) {
+      if (celulaSelecionada) celulaSelecionada.classList.remove("selecionada");
+      celulaSelecionada = cell;
+      cell.classList.add("selecionada");
+    }
+
+    function cancelarPressHold() {
+      if (timerPressHold) { clearTimeout(timerPressHold); timerPressHold = null; }
+      if (celulaPressionada) celulaPressionada.classList.remove("pressionando");
+      celulaPressionada = null;
+    }
+
+    function mostrarMenuCopia(cell) {
+      const rect = cell.getBoundingClientRect();
+      const margem = 12;
+      const alturaMenu = 52;
+      const x = Math.min(Math.max(rect.left + rect.width / 2, 80), window.innerWidth - 80);
+      const cabeAcima = rect.top - alturaMenu - margem > 0;
+      menuCopia.style.left = x + "px";
+      if (cabeAcima) {
+        menuCopia.classList.remove("abaixo");
+        menuCopia.style.top = (rect.top - margem) + "px";
+      } else {
+        menuCopia.classList.add("abaixo");
+        menuCopia.style.top = (rect.bottom + margem) + "px";
+      }
+      menuCopia.classList.add("visivel");
+    }
+
+    function esconderMenuCopia() {
+      menuCopia.classList.remove("visivel");
+    }
+
+    const tabela = document.getElementById("tabela-dados");
+
+    tabela.addEventListener("pointerdown", function (e) {
+      const cell = e.target.closest("td");
+      if (!cell) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      ultimoTipoPonteiro = e.pointerType;
+      cancelarPressHold();
+      celulaPressionada = cell;
+      inicioX = e.clientX;
+      inicioY = e.clientY;
+      cell.classList.add("pressionando");
+
+      timerPressHold = setTimeout(function () {
+        timerPressHold = null;
+        pressHoldDisparadoEm = Date.now();
+        selecionarCelula(cell);
+        cell.classList.remove("pressionando");
+        celulaPressionada = null;
+        if (navigator.vibrate) navigator.vibrate(30);
+        mostrarMenuCopia(cell);
+      }, TEMPO_PRESS_HOLD);
+    });
+
+    tabela.addEventListener("pointermove", function (e) {
+      if (!timerPressHold) return;
+      if (Math.abs(e.clientX - inicioX) > 10 || Math.abs(e.clientY - inicioY) > 10) {
+        cancelarPressHold();
       }
     });
 
-    // Exibe a mensagem verde "Copiado!" na parte inferior da tela
-    function mostrarToast() {
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2000);
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (evento) {
+      tabela.addEventListener(evento, cancelarPressHold);
+    });
+
+    tabela.addEventListener("contextmenu", function (e) {
+      if (ultimoTipoPonteiro === "touch" || Date.now() - pressHoldDisparadoEm < 800) {
+        e.preventDefault();
+      }
+    });
+
+    document.getElementById("btn-copiar-celula").addEventListener("click", async function () {
+      esconderMenuCopia();
+      await copiarCelulaSelecionada();
+    });
+
+    document.addEventListener("pointerdown", function (e) {
+      if (!menuCopia.classList.contains("visivel")) return;
+      if (menuCopia.contains(e.target)) return;
+      esconderMenuCopia();
+    }, true);
+    containerTabela.addEventListener("scroll", function () {
+      cancelarPressHold();
+      esconderMenuCopia();
+    }, { passive: true });
+    window.addEventListener("scroll", esconderMenuCopia, { passive: true });
+    window.addEventListener("resize", esconderMenuCopia);
+
+    function parseCSV(texto) {
+      const linhas = [];
+      let linhaAtual = [];
+      let celulaAtual = '';
+      let dentroDeAspas = false;
+
+      for (let i = 0; i < texto.length; i++) {
+        const char = texto[i];
+        const proximoChar = texto[i + 1];
+
+        if (char === '"') {
+          if (dentroDeAspas && proximoChar === '"') {
+            celulaAtual += '"';
+            i++;
+          } else {
+            dentroDeAspas = !dentroDeAspas;
+          }
+        } else if (char === ',' && !dentroDeAspas) {
+          linhaAtual.push(celulaAtual.trim());
+          celulaAtual = '';
+        } else if ((char === '\n' || (char === '\r' && proximoChar === '\n')) && !dentroDeAspas) {
+          if (char === '\r') i++;
+          linhaAtual.push(celulaAtual.trim());
+          linhas.push(linhaAtual);
+          linhaAtual = [];
+          celulaAtual = '';
+        } else {
+          celulaAtual += char;
+        }
+      }
+      if (celulaAtual || linhaAtual.length > 0) {
+        linhaAtual.push(celulaAtual.trim());
+        linhas.push(linhaAtual);
+      }
+      return linhas;
+    }
+
+    async function carregarAba(url, botaoClicado) {
+      document.querySelectorAll('.btn-aba').forEach(btn => btn.classList.remove('ativa'));
+      if (botaoClicado) botaoClicado.classList.add('ativa');
+      celulaSelecionada = null;
+
+      const tbody = document.querySelector("#tabela-dados tbody");
+      const thead = document.querySelector("#tabela-dados thead");
+      thead.innerHTML = "";
+      tbody.innerHTML = "<tr><td>Carregando aba...</td></tr>";
+
+      try {
+        const urlSemCache = url + (url.includes('?') ? '&' : '?') + 't=' + new Date().getTime();
+        const resposta = await fetch(urlSemCache);
+
+        if (!resposta.ok) throw new Error(`Erro HTTP: ${resposta.status}`);
+
+        const textoCSV = await resposta.text();
+        const dados = parseCSV(textoCSV);
+
+        tbody.innerHTML = "";
+        dados.forEach((linha, index) => {
+          if (linha.every(celula => celula === "")) return;
+
+          const tr = document.createElement("tr");
+          linha.forEach(celula => {
+            const tag = index === 0 ? "th" : "td";
+            const cell = document.createElement(tag);
+            cell.textContent = celula;
+
+            if (tag === "td") {
+              cell.onclick = function() {
+                if (celulaSelecionada) celulaSelecionada.classList.remove("selecionada");
+                celulaSelecionada = cell;
+                cell.classList.add("selecionada");
+              };
+            }
+
+            tr.appendChild(cell);
+          });
+
+          if (index === 0) thead.appendChild(tr);
+          else tbody.appendChild(tr);
+        });
+
+      } catch (erro) {
+        tbody.innerHTML = `<tr><td class="erro">Erro ao carregar aba: ${erro.message}</td></tr>`;
+      }
+    }
+
+    function iniciarSistema() {
+      const menu = document.getElementById("menu-abas");
+      menu.innerHTML = "";
+      abas.forEach((aba, index) => {
+        const btn = document.createElement("button");
+        btn.className = "btn-aba";
+        btn.textContent = aba.nome;
+        btn.onclick = () => carregarAba(aba.url, btn);
+        menu.appendChild(btn);
+
+        if (index === 0) carregarAba(aba.url, btn);
+      });
     }
   </script>
+
 </body>
 </html>
