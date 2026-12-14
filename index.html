@@ -5,34 +5,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Consulta de Dados</title>
   <style>
+    /* ==========================================================================
+       1. CORES E TEMAS (LIGHT MODE E DARK MODE)
+       Edite as cores abaixo se quiser personalizar o visual da página.
+       ========================================================================== */
     :root {
-      --bg-body: #f4f6f9;
-      --bg-card: #ffffff;
-      --text-primary: #1f2937;
-      --text-secondary: #6b7280;
-      --border-color: #e5e7eb;
-      --primary-color: #2563eb;
-      --primary-hover: #1d4ed8;
-      --table-header-bg: #f9fafb;
-      --table-row-hover: #f3f4f6;
-      --error-color: #dc2626;
+      --bg-body: #f4f6f9;          /* Fundo geral da página (Claro) */
+      --bg-card: #ffffff;          /* Fundo dos cartões, cabeçalho e tabela (Claro) */
+      --text-primary: #1f2937;     /* Cor do texto principal (Claro) */
+      --text-secondary: #6b7280;   /* Cor dos textos secundários e dicas (Claro) */
+      --border-color: #e5e7eb;     /* Cor das bordas e divisórias (Claro) */
+      --primary-color: #2563eb;    /* Cor principal dos botões (Azul) */
+      --primary-hover: #1d4ed8;    /* Cor do botão ao passar o mouse */
+      --table-header-bg: #f9fafb;  /* Fundo do cabeçalho da tabela (Claro) */
+      --table-row-hover: #f3f4f6;  /* Fundo da linha ao passar o mouse (Claro) */
+      --error-color: #dc2626;      /* Cor da mensagem de erro de senha */
       --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
     }
 
+    /* Variáveis aplicadas quando o modo escuro (Dark Mode) estiver ativo */
     [data-theme="dark"] {
-      --bg-body: #111827;
-      --bg-card: #1f2937;
-      --text-primary: #f9fafb;
-      --text-secondary: #9ca3af;
-      --border-color: #374151;
-      --primary-color: #3b82f6;
-      --primary-hover: #60a5fa;
-      --table-header-bg: #111827;
-      --table-row-hover: #374151;
-      --error-color: #f87171;
+      --bg-body: #111827;          /* Fundo geral da página (Escuro) */
+      --bg-card: #1f2937;          /* Fundo dos cartões e tabela (Escuro) */
+      --text-primary: #f9fafb;     /* Cor do texto principal (Escuro) */
+      --text-secondary: #9ca3af;   /* Cor dos textos secundários (Escuro) */
+      --border-color: #374151;     /* Cor das bordas (Escuro) */
+      --primary-color: #3b82f6;    /* Cor principal dos botões (Escuro) */
+      --primary-hover: #60a5fa;    /* Cor do botão ao passar o mouse (Escuro) */
+      --table-header-bg: #111827;  /* Fundo do cabeçalho da tabela (Escuro) */
+      --table-row-hover: #374151;  /* Fundo da linha ao passar o mouse (Escuro) */
+      --error-color: #f87171;      /* Cor da mensagem de erro (Escuro) */
       --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
     }
 
+    /* ==========================================================================
+       2. ESTILOS GERAIS E RESET
+       ========================================================================== */
     * {
       box-sizing: border-box;
       margin: 0;
@@ -49,6 +57,9 @@
       flex-direction: column;
     }
 
+    /* ==========================================================================
+       3. CABEÇALHO SUPERIOR (TÍTULO E BOTÃO DE TEMA)
+       ========================================================================== */
     header {
       background-color: var(--bg-card);
       border-bottom: 1px solid var(--border-color);
@@ -84,6 +95,9 @@
       background-color: var(--table-row-hover);
     }
 
+    /* ==========================================================================
+       4. ÁREA PRINCIPAL E TABELA RESPONSIVA
+       ========================================================================== */
     main {
       flex: 1;
       padding: 1.5rem;
@@ -101,6 +115,7 @@
       gap: 0.4rem;
     }
 
+    /* Permite rolar a tabela horizontalmente em telas pequenas (mobile) */
     .table-wrapper {
       background-color: var(--bg-card);
       border-radius: 0.75rem;
@@ -114,7 +129,7 @@
       width: 100%;
       border-collapse: collapse;
       text-align: left;
-      min-width: 600px;
+      min-width: 600px; /* Garante que as colunas não fiquem espremidas no celular */
     }
 
     th, td {
@@ -133,7 +148,7 @@
 
     td {
       font-size: 0.95rem;
-      user-select: none;
+      user-select: none; /* Impede a seleção de texto nativa ao segurar o dedo */
       -webkit-user-select: none;
       cursor: pointer;
       transition: background-color 0.15s;
@@ -143,10 +158,14 @@
       background-color: var(--table-row-hover);
     }
 
+    /* Destaque visual enquanto o usuário segura a célula */
     td.holding {
       background-color: rgba(37, 99, 235, 0.15) !important;
     }
 
+    /* ==========================================================================
+       5. MODAL DE ACESSO RESTRITO (TELA DE SENHA)
+       ========================================================================== */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -197,6 +216,7 @@
       border-color: var(--primary-color);
     }
 
+    /* Botão do ícone de olho para exibir/ocultar senha */
     .toggle-password {
       position: absolute;
       right: 0.75rem;
@@ -236,6 +256,9 @@
       text-align: center;
     }
 
+    /* ==========================================================================
+       6. BOTÃO FLUTUANTE DE COPIAR E NOTIFICAÇÃO (TOAST)
+       ========================================================================== */
     .floating-copy-btn {
       position: fixed;
       display: none;
@@ -291,6 +314,7 @@
       color: var(--text-secondary);
     }
 
+    /* Ajustes específicos para telas de celular */
     @media (max-width: 640px) {
       header { padding: 0.875rem 1rem; }
       main { padding: 1rem; }
@@ -300,12 +324,18 @@
 </head>
 <body>
 
+  <!-- ========================================================================
+       CABEÇALHO DA PÁGINA
+       ======================================================================== -->
   <header>
     <h1>Consulta de Dados</h1>
+    <!-- Botão para alternar entre Light Mode e Dark Mode -->
     <button id="themeToggle" class="theme-btn" aria-label="Alternar tema" title="Alternar tema">
+      <!-- Ícone SVG da Lua (aparece no modo claro) -->
       <svg id="iconMoon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
       </svg>
+      <!-- Ícone SVG do Sol (aparece no modo escuro) -->
       <svg id="iconSun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
         <circle cx="12" cy="12" r="5"></circle>
         <line x1="12" y1="1" x2="12" y2="3"></line>
@@ -320,6 +350,9 @@
     </button>
   </header>
 
+  <!-- ========================================================================
+       CONTEÚDO PRINCIPAL (TABELA DE DADOS)
+       ======================================================================== -->
   <main>
     <p class="hint-mobile">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -330,7 +363,10 @@
     </p>
 
     <div class="table-wrapper">
+      <!-- Mensagem exibida enquanto os dados carregam -->
       <div id="loadingState" class="loading">Carregando dados...</div>
+
+      <!-- Tabela de dados (edite os nomes das colunas no <thead> se precisar) -->
       <table id="dataTable" style="display: none;">
         <thead>
           <tr>
@@ -340,14 +376,19 @@
             <th>Status</th>
           </tr>
         </thead>
+        <!-- As linhas da tabela são preenchidas automaticamente pelo JavaScript -->
         <tbody id="tableBody"></tbody>
       </table>
     </div>
   </main>
 
+  <!-- ========================================================================
+       MODAL DE ACESSO RESTRITO (SENHA)
+       ======================================================================== -->
   <div id="authModal" class="modal-overlay">
     <div class="modal-card">
       <h2>
+        <!-- Ícone SVG de Cadeado -->
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
           <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
@@ -357,11 +398,14 @@
       <form id="loginForm">
         <div class="input-group">
           <input type="password" id="passwordInput" placeholder="Digite a senha" required autocomplete="current-password">
+          <!-- Botão para exibir ou ocultar a senha -->
           <button type="button" id="togglePasswordBtn" class="toggle-password" aria-label="Mostrar ou ocultar senha">
+            <!-- Ícone SVG Olho Aberto -->
             <svg id="eyeOpen" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
               <circle cx="12" cy="12" r="3"></circle>
             </svg>
+            <!-- Ícone SVG Olho Fechado -->
             <svg id="eyeClosed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
               <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
               <line x1="1" y1="1" x2="23" y2="23"></line>
@@ -374,6 +418,9 @@
     </div>
   </div>
 
+  <!-- ========================================================================
+       BOTÃO FLUTUANTE DE COPIAR E AVISO "COPIADO!"
+       ======================================================================== -->
   <button id="floatingCopyBtn" class="floating-copy-btn" type="button">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -389,14 +436,27 @@
     Copiado!
   </div>
 
+  <!-- ========================================================================
+       CÓDIGO JAVASCRIPT (CONFIGURAÇÕES E INTERATIVIDADE)
+       ======================================================================== -->
   <script>
+    // ========================================================================
+    // [CONFIGURAÇÃO PRINCIPAL - EDITE AQUI]
+    // ========================================================================
+    const SENHA_DE_ACESSO = '1234'; // <--- ALTERE A SENHA ENTRE AS ASPAS AQUI
+    const TEMPO_SEGURAR_MS = 500;   // Tempo em milissegundos para segurar a célula (500 = meio segundo)
+
+
+    // ========================================================================
+    // 1. CONTROLE DE TEMA (LIGHT MODE E DARK MODE)
+    // ========================================================================
     const themeToggle = document.getElementById('themeToggle');
     const iconMoon = document.getElementById('iconMoon');
     const iconSun = document.getElementById('iconSun');
 
     function setTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('theme', theme);
+      localStorage.setItem('theme', theme); // Salva a escolha do usuário no navegador
       if (theme === 'dark') {
         iconMoon.style.display = 'none';
         iconSun.style.display = 'block';
@@ -406,6 +466,7 @@
       }
     }
 
+    // Verifica se o usuário já escolheu um tema antes ou usa o padrão do dispositivo
     const savedTheme = localStorage.getItem('theme') ||
       (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     setTheme(savedTheme);
@@ -415,6 +476,10 @@
       setTheme(current === 'dark' ? 'light' : 'dark');
     });
 
+
+    // ========================================================================
+    // 2. EXIBIR OU OCULTAR A SENHA NO MODAL
+    // ========================================================================
     const passwordInput = document.getElementById('passwordInput');
     const togglePasswordBtn = document.getElementById('togglePasswordBtn');
     const eyeOpen = document.getElementById('eyeOpen');
@@ -427,6 +492,10 @@
       eyeClosed.style.display = isPassword ? 'block' : 'none';
     });
 
+
+    // ========================================================================
+    // 3. VERIFICAÇÃO DE SENHA E CARREGAMENTO DOS DADOS
+    // ========================================================================
     const authModal = document.getElementById('authModal');
     const loginForm = document.getElementById('loginForm');
     const errorMsg = document.getElementById('errorMsg');
@@ -436,16 +505,18 @@
 
     loginForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      if (passwordInput.value === '1234') {
+      // Compara o que foi digitado com a variável SENHA_DE_ACESSO lá no topo
+      if (passwordInput.value === SENHA_DE_ACESSO) {
         errorMsg.style.display = 'none';
-        authModal.style.display = 'none';
-        carregarDados();
+        authModal.style.display = 'none'; // Fecha o modal
+        carregarDados();                  // Carrega a tabela
       } else {
-        errorMsg.style.display = 'block';
+        errorMsg.style.display = 'block'; // Mostra "Senha incorreta!"
       }
     });
 
     function carregarDados() {
+      // Substitua este bloco pelo seu fetch() ou lista real de dados
       setTimeout(() => {
         const dadosExemplo = [
           { id: '001', nome: 'João Silva', doc: '123.456.789-00', status: 'Ativo' },
@@ -453,6 +524,7 @@
           { id: '003', nome: 'Carlos Souza', doc: '456.789.123-22', status: 'Ativo' }
         ];
 
+        // Monta as linhas da tabela na tela
         tableBody.innerHTML = dadosExemplo.map(item => `
           <tr>
             <td>${item.id}</td>
@@ -462,17 +534,22 @@
           </tr>
         `).join('');
 
-        loadingState.style.display = 'none';
-        dataTable.style.display = 'table';
+        loadingState.style.display = 'none'; // Esconde "Carregando dados..."
+        dataTable.style.display = 'table';   // Exibe a tabela
       }, 600);
     }
 
+
+    // ========================================================================
+    // 4. CLICAR E SEGURAR NA CÉLULA PARA COPIAR (MOBILE E DESKTOP)
+    // ========================================================================
     const floatingCopyBtn = document.getElementById('floatingCopyBtn');
     const toast = document.getElementById('toast');
     let pressTimer = null;
     let textToCopy = '';
     let activeCell = null;
 
+    // Inicia a contagem quando o usuário toca ou clica na célula
     function startPress(e) {
       const cell = e.target.closest('td');
       if (!cell) return;
@@ -486,6 +563,7 @@
       pressTimer = setTimeout(() => {
         textToCopy = cell.innerText.trim();
 
+        // Calcula a posição para o botão "Copiar" não sair da tela
         const safeX = Math.min(Math.max(clientX, 60), window.innerWidth - 60);
         const safeY = Math.max(clientY, 60);
 
@@ -493,10 +571,12 @@
         floatingCopyBtn.style.top = `${safeY}px`;
         floatingCopyBtn.style.display = 'flex';
 
+        // Vibra levemente no celular para confirmar que o botão apareceu
         if (navigator.vibrate) navigator.vibrate(40);
-      }, 500);
+      }, TEMPO_SEGURAR_MS);
     }
 
+    // Cancela a contagem se o usuário soltar antes do tempo ou arrastar a tela
     function cancelPress() {
       clearTimeout(pressTimer);
       if (activeCell) {
@@ -504,6 +584,7 @@
       }
     }
 
+    // Eventos para Mouse (Desktop) e Toque (Mobile)
     tableBody.addEventListener('mousedown', startPress);
     tableBody.addEventListener('touchstart', startPress, { passive: true });
 
@@ -512,12 +593,14 @@
     tableBody.addEventListener('touchend', cancelPress);
     tableBody.addEventListener('touchmove', cancelPress);
 
+    // Copia o texto para a área de transferência ao clicar no botão "Copiar"
     floatingCopyBtn.addEventListener('click', async () => {
       if (!textToCopy) return;
       try {
         await navigator.clipboard.writeText(textToCopy);
         mostrarToast();
       } catch (err) {
+        // Método alternativo caso o navegador bloqueie a API moderna
         const textarea = document.createElement('textarea');
         textarea.value = textToCopy;
         document.body.appendChild(textarea);
@@ -529,12 +612,14 @@
       floatingCopyBtn.style.display = 'none';
     });
 
+    // Fecha o botão flutuante se clicar em qualquer outro lugar da tela
     document.addEventListener('click', (e) => {
       if (e.target !== floatingCopyBtn && !floatingCopyBtn.contains(e.target)) {
         floatingCopyBtn.style.display = 'none';
       }
     });
 
+    // Exibe a mensagem verde "Copiado!" na parte inferior da tela
     function mostrarToast() {
       toast.classList.add('show');
       setTimeout(() => toast.classList.remove('show'), 2000);
