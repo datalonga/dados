@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consulta de Dados</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background: #f4f6f8; }
+    
+    /* Estilo do Modal de Senha */
+    #modal-senha {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+    .modal-box {
+      background: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      text-align: center;
+      width: 100%;
+      max-width: 320px;
+    }
+    .modal-box h2 { margin-top: 0; color: #333; font-size: 20px; }
+    .modal-box input {
+      width: 100%;
+      padding: 12px;
+      margin: 15px 0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 16px;
+      box-sizing: border-box;
+      text-align: center;
+    }
+    .modal-box button {
+      width: 100%;
+      padding: 12px;
+      background: #1a73e8;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .modal-box button:hover { background: #1557b0; }
+    #erro-senha { color: #d93025; font-size: 14px; margin-top: 10px; display: none; }
+
+    /* Conteúdo principal começa oculto */
+    #conteudo-protegido { display: none; }
+
+    .menu-abas { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap; }
+    .btn-aba { padding: 10px 18px; border: none; border-radius: 6px; background: #e0e0e0; color: #333; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .btn-aba:hover { background: #d0d0d0; }
+    .btn-aba.ativa { background: #1a73e8; color: white; }
+    .container { overflow-x: auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #e0e0e0; padding: 12px 15px; text-align: left; cursor: pointer; }
+    th { background-color: #1a73e8; color: white; position: sticky; top: 0; cursor: default; }
+    tr:nth-child(even) { background-color: #f8f9fa; }
+    tr:hover { background-color: #e8f0fe; }
+    
+    td.selecionada {
+      outline: 2px solid #1a73e8;
+      outline-offset: -2px;
+      background-color: #d2e3fc !important;
+    }
+
+    #aviso-copia {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #323232;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-size: 14px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .erro { color: #d93025; font-weight: bold; padding: 20px; }
+  </style>
+</head>
+<body>
+
+  <!-- Modal de Bloqueio -->
+  <div id="modal-senha">
+    <div class="modal-box">
+      <h2>Acesso Restrito</h2>
+      <input type="password" id="campo-senha" placeholder="Digite a senha" autofocus>
+      <button onclick="verificarSenha()">Entrar</button>
+      <div id="erro-senha">Senha incorreta!</div>
+    </div>
+  </div>
+
+  <!-- Área da Planilha (só aparece após liberar) -->
+  <div id="conteudo-protegido">
+    <div class="menu-abas" id="menu-abas"></div>
+
+    <div class="container">
+      <table id="tabela-dados">
+        <thead></thead>
+        <tbody><tr><td>Carregando dados...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="aviso-copia">Copiado!</div>
+
+  <script>
+    // ==========================================
+    // ALTERE SUA SENHA AQUI:
+    const SENHA_CORRETA = "1aps9silva";
+
+    // CONFIGURE SUAS ABAS AQUI:
+    const abas = [
+      { nome: "SENHAS ANTIGAS", url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQdNVgMnQHChJO5zSxM3sfQLBLkJwwMNGyVTXfeAbK7zNIXHdbK35qKSOkYfm4hRSMKY3yFycVcYpDI/pub?gid=0&single=true&output=csv" },
+      { nome: "SENHAS NOVAS", url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQdNVgMnQHChJO5zSxM3sfQLBLkJwwMNGyVTXfeAbK7zNIXHdbK35qKSOkYfm4hRSMKY3yFycVcYpDI/pub?gid=838040428&single=true&output=csv" },
+      { nome: "NOVOS USUARIOS", url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQdNVgMnQHChJO5zSxM3sfQLBLkJwwMNGyVTXfeAbK7zNIXHdbK35qKSOkYfm4hRSMKY3yFycVcYpDI/pub?gid=1694259167&single=true&output=csv" },
+      { nome: "SENHAS 2024", url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQdNVgMnQHChJO5zSxM3sfQLBLkJwwMNGyVTXfeAbK7zNIXHdbK35qKSOkYfm4hRSMKY3yFycVcYpDI/pub?gid=806527688&single=true&output=csv" },
+      { nome: "SERVIÇOS DIVERSOS", url: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQdNVgMnQHChJO5zSxM3sfQLBLkJwwMNGyVTXfeAbK7zNIXHdbK35qKSOkYfm4hRSMKY3yFycVcYpDI/pub?gid=1101349134&single=true&output=csv" }
+    ];
+    // ==========================================
+
+    let celulaSelecionada = null;
+
+    // Permite confirmar a senha apertando "Enter"
+    document.getElementById("campo-senha").addEventListener("keypress", function(e) {
+      if (e.key === "Enter") verificarSenha();
+    });
+
+    function verificarSenha() {
+      const digitada = document.getElementById("campo-senha").value;
+      if (digitada === SENHA_CORRETA) {
+        sessionStorage.setItem("acesso_liberado", "true");
+        liberarAcesso();
+      } else {
+        const erro = document.getElementById("erro-senha");
+        erro.style.display = "block";
+        document.getElementById("campo-senha").value = "";
+        document.getElementById("campo-senha").focus();
+      }
+    }
+
+    function liberarAcesso() {
+      document.getElementById("modal-senha").style.display = "none";
+      document.getElementById("conteudo-protegido").style.display = "block";
+      iniciarSistema();
+    }
+
+    // Verifica se já digitou a senha nesta aba do navegador
+    if (sessionStorage.getItem("acesso_liberado") === "true") {
+      liberarAcesso();
+    }
+
+    function mostrarAviso(texto) {
+      const aviso = document.getElementById("aviso-copia");
+      aviso.textContent = texto;
+      aviso.style.opacity = "1";
+      setTimeout(() => { aviso.style.opacity = "0"; }, 1800);
+    }
+
+    document.addEventListener("keydown", function(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
+        const selecaoManual = window.getSelection().toString();
+        if (!selecaoManual && celulaSelecionada) {
+          e.preventDefault();
+          navigator.clipboard.writeText(celulaSelecionada.textContent).then(() => {
+            mostrarAviso("Valor copiado para a área de transferência!");
+          });
+        }
+      }
+    });
+
+    function parseCSV(texto) {
+      const linhas = [];
+      let linhaAtual = [];
+      let celulaAtual = '';
+      let dentroDeAspas = false;
+
+      for (let i = 0; i < texto.length; i++) {
+        const char = texto[i];
+        const proximoChar = texto[i + 1];
+
+        if (char === '"') {
+          if (dentroDeAspas && proximoChar === '"') {
+            celulaAtual += '"';
+            i++;
+          } else {
+            dentroDeAspas = !dentroDeAspas;
+          }
+        } else if (char === ',' && !dentroDeAspas) {
+          linhaAtual.push(celulaAtual.trim());
+          celulaAtual = '';
+        } else if ((char === '\n' || (char === '\r' && proximoChar === '\n')) && !dentroDeAspas) {
+          if (char === '\r') i++;
+          linhaAtual.push(celulaAtual.trim());
+          linhas.push(linhaAtual);
+          linhaAtual = [];
+          celulaAtual = '';
+        } else {
+          celulaAtual += char;
+        }
+      }
+      if (celulaAtual || linhaAtual.length > 0) {
+        linhaAtual.push(celulaAtual.trim());
+        linhas.push(linhaAtual);
+      }
+      return linhas;
+    }
+
+    async function carregarAba(url, botaoClicado) {
+      document.querySelectorAll('.btn-aba').forEach(btn => btn.classList.remove('ativa'));
+      if (botaoClicado) botaoClicado.classList.add('ativa');
+      celulaSelecionada = null;
+
+      const tbody = document.querySelector("#tabela-dados tbody");
+      const thead = document.querySelector("#tabela-dados thead");
+      thead.innerHTML = "";
+      tbody.innerHTML = "<tr><td>Carregando aba...</td></tr>";
+
+      try {
+        const urlSemCache = url + (url.includes('?') ? '&' : '?') + 't=' + new Date().getTime();
+        const resposta = await fetch(urlSemCache);
+
+        if (!resposta.ok) throw new Error(`Erro HTTP: ${resposta.status}`);
+
+        const textoCSV = await resposta.text();
+        const dados = parseCSV(textoCSV);
+
+        tbody.innerHTML = "";
+        dados.forEach((linha, index) => {
+          if (linha.every(celula => celula === "")) return;
+
+          const tr = document.createElement("tr");
+          linha.forEach(celula => {
+            const tag = index === 0 ? "th" : "td";
+            const cell = document.createElement(tag);
+            cell.textContent = celula;
+
+            if (tag === "td") {
+              cell.onclick = function() {
+                if (celulaSelecionada) celulaSelecionada.classList.remove("selecionada");
+                celulaSelecionada = cell;
+                cell.classList.add("selecionada");
+              };
+            }
+
+            tr.appendChild(cell);
+          });
+
+          if (index === 0) thead.appendChild(tr);
+          else tbody.appendChild(tr);
+        });
+
+      } catch (erro) {
+        tbody.innerHTML = `<tr><td class="erro">Erro ao carregar aba: ${erro.message}</td></tr>`;
+      }
+    }
+
+    function iniciarSistema() {
+      const menu = document.getElementById("menu-abas");
+      menu.innerHTML = "";
+      abas.forEach((aba, index) => {
+        const btn = document.createElement("button");
+        btn.className = "btn-aba";
+        btn.textContent = aba.nome;
+        btn.onclick = () => carregarAba(aba.url, btn);
+        menu.appendChild(btn);
+
+        if (index === 0) carregarAba(aba.url, btn);
+      });
+    }
+  </script>
+
+</body>
+</html>
